@@ -1,0 +1,9 @@
+teacher:
+  password_hash: scrypt:32768:8:1$oM4pZOaCrc8Ckypm$c7ef1b72ebe7dc999e27389104f6ee2c5ce50d2e294f09ba2db1e5be20025469b9c3454604912c5da56156695df31b458275e9555c1314db6f51487137dcf36d
+
+app:
+  secret_key: mysecretkey123
+
+firebase:
+  databaseURL: https://face-attendance-fc587-default-rtdb.asia-southeast1.firebasedatabase.app
+  pathToServiceAccount: configs/face-attendance-fc587-firebase-adminsdk-fbsvc-4d5ba0e97c.json

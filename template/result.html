@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceAttend — Result</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --border: #1e1e2e;
+            --accent: #6c63ff;
+            --text: #e8e8f0;
+            --muted: #6b6b80;
+            --success: #43e97b;
+            --error: #ff6584;
+        }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 40px;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; }
+        .logo span { color: var(--accent); }
+        .main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+        /* Left — image */
+        .image-panel {
+            border-right: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+        .image-wrapper {
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid {% if success %}var(--success){% else %}var(--error){% endif %};
+            box-shadow: 0 0 40px {% if success %}rgba(67,233,123,0.2){% else %}rgba(255,101,132,0.2){% endif %};
+            max-width: 480px;
+            width: 100%;
+        }
+        .image-wrapper img {
+            width: 100%;
+            display: block;
+        }
+        .image-badge {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            background: {% if success %}var(--success){% else %}var(--error){% endif %};
+            color: {% if success %}#0a0a0f{% else %}white{% endif %};
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        /* Right — result info */
+        .result-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+        .result-card { max-width: 400px; width: 100%; }
+        .result-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 28px;
+            background: {% if success %}rgba(67,233,123,0.15){% else %}rgba(255,101,132,0.15){% endif %};
+            border: 1px solid {% if success %}rgba(67,233,123,0.3){% else %}rgba(255,101,132,0.3){% endif %};
+        }
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 12px;
+            color: {% if success %}var(--success){% else %}var(--error){% endif %};
+        }
+        .result-message {
+            color: var(--muted);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+        .info-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+        }
+        .info-label {
+            font-size: 0.75rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            font-weight: 600;
+        }
+        .info-value {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        .btn-row { display: flex; gap: 12px; }
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+        .btn-primary:hover { background: #5a52e0; transform: translateY(-1px); }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+        @media (max-width: 768px) {
+            .main { grid-template-columns: 1fr; }
+            .image-panel { border-right: none; border-bottom: 1px solid var(--border); }
+            header { padding: 16px 20px; }
+            .image-panel, .result-panel { padding: 24px 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">Face<span>Attend</span></div>
+</header>
+
+<div class="main">
+    <div class="image-panel">
+        <div class="image-wrapper">
+            {% if img_name %}
+                <img src="/static/recognized/{{ img_name }}" alt="Captured face">
+            {% else %}
+                <div style="height:300px;display:flex;align-items:center;justify-content:center;color:var(--muted);">No image</div>
+            {% endif %}
+            <div class="image-badge">{% if success %}✓ Matched{% else %}✗ Failed{% endif %}</div>
+        </div>
+    </div>
+
+    <div class="result-panel">
+        <div class="result-card">
+            <div class="result-icon">{% if success %}✅{% else %}❌{% endif %}</div>
+            <h1>{{ title }}</h1>
+            <p class="result-message">{{ message }}</p>
+
+            {% if student_name or selected_class %}
+            <div class="info-grid">
+                {% if student_name %}
+                <div class="info-row">
+                    <span class="info-label">Student</span>
+                    <span class="info-value">{{ student_name }}</span>
+                </div>
+                {% endif %}
+                {% if selected_class %}
+                <div class="info-row">
+                    <span class="info-label">Class</span>
+                    <span class="info-value">{{ selected_class }}</span>
+                </div>
+                {% endif %}
+                {% if count is defined and success %}
+                <div class="info-row">
+                    <span class="info-label">Total Attendance</span>
+                    <span class="info-value" style="color:var(--success)">{{ count }} sessions</span>
+                </div>
+                {% endif %}
+                <div class="info-row">
+                    <span class="info-label">Time</span>
+                    <span class="info-value" id="time-display"></span>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="btn-row">
+                <a href="/" class="btn btn-primary">← Back to Home</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const d = new Date();
+    document.getElementById('time-display').textContent =
+        d.toLocaleTimeString() + ', ' + d.toLocaleDateString();
+</script>
+</body>
+</html>

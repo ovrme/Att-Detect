@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceAttend — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a0f; --surface: #13131a; --border: #1e1e2e;
+            --accent: #6c63ff; --accent2: #ff6584; --text: #e8e8f0;
+            --muted: #6b6b80; --success: #43e97b;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none; z-index: 0;
+        }
+        header {
+            position: relative; z-index: 10;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 40px; border-bottom: 1px solid var(--border);
+            background: rgba(10,10,15,0.8); backdrop-filter: blur(10px);
+            position: sticky; top: 0;
+        }
+        .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; }
+        .logo span { color: var(--accent); }
+        .header-right { display: flex; gap: 10px; align-items: center; }
+        .badge { background: rgba(108,99,255,0.15); color: var(--accent); padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; }
+        .btn-sm {
+            padding: 8px 16px; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+            font-size: 0.8rem; font-weight: 500; cursor: pointer; text-decoration: none;
+            transition: all 0.2s; border: 1px solid var(--border); color: var(--text);
+            background: transparent; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-sm.green { border-color: rgba(67,233,123,0.3); color: var(--success); }
+        .btn-sm.green:hover { background: rgba(67,233,123,0.1); }
+        .btn-sm.red { border-color: rgba(255,101,132,0.3); color: var(--accent2); }
+        .btn-sm.red:hover { background: rgba(255,101,132,0.1); }
+
+        .container { position: relative; z-index: 1; max-width: 1300px; margin: 0 auto; padding: 36px 40px; }
+
+        /* Flash messages */
+        .flash { background: rgba(67,233,123,0.1); border: 1px solid rgba(67,233,123,0.3); color: var(--success); padding: 12px 20px; border-radius: 10px; margin-bottom: 24px; font-size: 0.9rem; }
+
+        .page-title { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+        .page-title span { color: var(--accent); }
+        .page-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 32px; }
+
+        /* Stats */
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+        .stat {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px;
+            transition: border-color 0.2s;
+        }
+        .stat:hover { border-color: var(--accent); }
+        .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: 600; }
+        .stat-value { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; line-height: 1; }
+
+        /* Toolbar */
+        .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-input {
+            background: var(--surface); border: 1px solid var(--border); color: var(--text);
+            padding: 10px 16px; border-radius: 10px; font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem; outline: none; width: 220px; transition: border-color 0.2s;
+        }
+        .search-input:focus { border-color: var(--accent); }
+        .filter-select {
+            background: var(--surface); border: 1px solid var(--border); color: var(--text);
+            padding: 10px 14px; border-radius: 10px; font-family: 'DM Sans', sans-serif;
+            font-size: 0.875rem; outline: none; cursor: pointer; appearance: none;
+        }
+
+        /* Table */
+        .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+        .table-head-row { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .table-head-row h2 { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: rgba(108,99,255,0.06); padding: 12px 20px; text-align: left;
+            font-size: 0.72rem; font-weight: 600; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border);
+        }
+        tbody td { padding: 14px 20px; border-bottom: 1px solid rgba(30,30,46,0.6); font-size: 0.875rem; vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: rgba(108,99,255,0.03); }
+
+        .name-cell { display: flex; align-items: center; gap: 10px; }
+        .avatar {
+            width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+            background: linear-gradient(135deg, var(--accent), #9c88ff);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+        }
+        .name-link { color: var(--text); text-decoration: none; font-weight: 500; transition: color 0.2s; }
+        .name-link:hover { color: var(--accent); }
+        .sub-text { font-size: 0.75rem; color: var(--muted); }
+
+        .type-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; text-transform: capitalize; }
+        .type-student { background: rgba(67,233,123,0.1); color: var(--success); }
+        .type-teacher { background: rgba(108,99,255,0.15); color: var(--accent); }
+
+        .class-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+        .chip {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+            padding: 3px 8px; font-size: 0.75rem; display: flex; align-items: center; gap: 5px;
+        }
+        .chip-count { background: var(--accent); color: white; border-radius: 4px; padding: 1px 5px; font-size: 0.65rem; font-weight: 700; }
+
+        .actions { display: flex; gap: 6px; }
+        .icon-btn {
+            padding: 6px 10px; border-radius: 8px; font-size: 0.75rem; cursor: pointer;
+            border: 1px solid var(--border); background: transparent; color: var(--muted);
+            text-decoration: none; transition: all 0.2s;
+        }
+        .icon-btn:hover { color: var(--text); border-color: var(--text); }
+        .icon-btn.danger:hover { color: var(--accent2); border-color: var(--accent2); }
+
+        .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+        .empty .emoji { font-size: 3rem; margin-bottom: 16px; }
+
+        @media (max-width: 900px) {
+            .stats { grid-template-columns: 1fr 1fr; }
+            .container { padding: 24px 20px; }
+            header { padding: 16px 20px; }
+        }
+        @media (max-width: 600px) {
+            .stats { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">Face<span>Attend</span></div>
+    <div class="header-right">
+        <span class="badge">Teacher</span>
+        <a href="/attendance/export" class="btn-sm green">⬇ Export Attendance</a>
+        <a href="/attendance/export/credentials" class="btn-sm" style="border-color:rgba(249,202,36,0.3);color:#f9ca24;" onmouseover="this.style.background='rgba(249,202,36,0.1)'" onmouseout="this.style.background='transparent'">🔑 Export Credentials</a>
+        <a href="/logout" class="btn-sm red">Logout</a>
+    </div>
+</header>
+
+<div class="container">
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}<div class="flash">{{ messages[0] }}</div>{% endif %}
+    {% endwith %}
+
+    <div class="page-title">Attendance <span>Dashboard</span></div>
+    <div class="page-sub">Live attendance records — {{ total_students }} student(s) shown</div>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">Total Students</div>
+            <div class="stat-value" style="color:var(--accent)">{{ total_students }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Total Sessions</div>
+            <div class="stat-value" style="color:var(--success)">
+                {{ students | sum(attribute='total') }}
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Classes Tracked</div>
+            <div class="stat-value" style="color:#f9ca24">{{ all_classes | length }}</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Filter Active</div>
+            <div class="stat-value" style="font-size:1rem;padding-top:8px;color:var(--muted)">
+                {{ filter_class if filter_class != 'all' else 'All Classes' }}
+            </div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <input type="text" class="search-input" id="searchInput" placeholder="🔍 Search student...">
+        <form method="get" action="/attendance" style="display:flex;gap:8px;align-items:center;">
+            <select name="class" class="filter-select" onchange="this.form.submit()">
+                <option value="all" {% if filter_class=='all' %}selected{% endif %}>All Classes</option>
+                {% for cls in all_classes %}
+                <option value="{{ cls }}" {% if filter_class==cls %}selected{% endif %}>{{ cls }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        <a href="/attendance" class="btn-sm">Reset Filters</a>
+    </div>
+
+    <div class="table-card">
+        <div class="table-head-row">
+            <h2>Student Records</h2>
+        </div>
+        {% if students %}
+        <table id="studentTable">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Type</th>
+                    <th>Classes & Attendance</th>
+                    <th>Total Sessions</th>
+                    <th>Last Attendance</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr class="student-row">
+                    <td>
+                        <div class="name-cell">
+                            <div class="avatar">{{ s.name[0] | upper }}</div>
+                            <div>
+                                <a href="/student/{{ s.id }}" class="name-link">{{ s.name }}</a>
+                                <div class="sub-text">{{ s.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="type-pill type-{{ s.userType }}">{{ s.userType }}</span></td>
+                    <td>
+                        <div class="class-chips">
+                            {% for cls, count in s.classes.items() %}
+                            <div class="chip">
+                                {{ cls }}<span class="chip-count">{{ count }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>
+                        <span style="font-family:'Syne',sans-serif;font-weight:700;color:var(--success)">{{ s.total }}</span>
+                    </td>
+                    <td><span class="sub-text">{{ s.last_attendance }}</span></td>
+                    <td>
+                        <div class="actions">
+                            <a href="/student/{{ s.id }}" class="icon-btn">👁 View</a>
+                            <form method="post" action="/student/delete/{{ s.id }}" onsubmit="return confirm('Delete {{ s.name }}?')">
+                                <button type="submit" class="icon-btn danger">🗑</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">
+            <div class="emoji">👤</div>
+            <p>No students found for this filter.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.getElementById('searchInput').addEventListener('input', function() {
+        const q = this.value.toLowerCase();
+        document.querySelectorAll('.student-row').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+    });
+</script>
+</body>
+</html>

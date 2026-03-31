@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceAttend — Select Class</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a0f; --surface: #13131a; --border: #1e1e2e;
+            --accent: #6c63ff; --text: #e8e8f0; --muted: #6b6b80;
+            --success: #43e97b; --error: #ff6584;
+        }
+        html, body { height: 100%; }
+        body {
+            font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text);
+            display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none; z-index: 0;
+        }
+        header {
+            position: relative; z-index: 10; flex-shrink: 0;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 36px; border-bottom: 1px solid var(--border);
+        }
+        .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; }
+        .logo span { color: var(--accent); }
+        .back-link {
+            color: var(--muted); font-size: 0.875rem; text-decoration: none;
+            border: 1px solid var(--border); padding: 7px 16px; border-radius: 8px; transition: all 0.2s;
+        }
+        .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+        .main {
+            position: relative; z-index: 1; flex: 1;
+            display: grid; grid-template-columns: 1fr 1fr;
+            overflow: hidden; min-height: 0;
+        }
+
+        /* ── LEFT — captured photo only ── */
+        .left-panel {
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            padding: 24px; gap: 14px; overflow: hidden;
+        }
+        .panel-label {
+            font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); flex-shrink: 0;
+        }
+        .photo-wrapper {
+            position: relative; border-radius: 16px; overflow: hidden;
+            border: 2px solid var(--success);
+            box-shadow: 0 0 40px rgba(67,233,123,0.18);
+            flex: 1; min-height: 0;
+        }
+        .photo-wrapper img {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; display: block;
+        }
+        .match-badge {
+            position: absolute; top: 12px; left: 12px;
+            background: var(--success); color: #0a0a0f;
+            padding: 5px 14px; border-radius: 20px;
+            font-size: 0.78rem; font-weight: 700; letter-spacing: 0.5px;
+        }
+
+        /* ── RIGHT — info + class selection ── */
+        .right-panel {
+            display: flex; flex-direction: column; padding: 24px 28px;
+            gap: 18px; overflow-y: auto;
+        }
+
+        /* Student info card */
+        .info-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; overflow: hidden; flex-shrink: 0;
+        }
+        .info-card-header {
+            display: flex; align-items: center; gap: 16px;
+            padding: 20px; border-bottom: 1px solid var(--border);
+        }
+        .student-photo {
+            width: 60px; height: 60px; border-radius: 12px; overflow: hidden;
+            border: 2px solid var(--border); flex-shrink: 0;
+        }
+        .student-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .student-photo.fallback {
+            background: linear-gradient(135deg, var(--accent), #9c88ff);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem;
+        }
+        .student-name { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800; }
+        .student-email { color: var(--muted); font-size: 0.8rem; margin-top: 3px; }
+        .info-rows { padding: 0 20px; }
+        .info-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 0; border-bottom: 1px solid rgba(30,30,46,0.6); font-size: 0.875rem;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-row-label { color: var(--muted); font-size: 0.8rem; }
+        .info-row-val { font-weight: 500; }
+        .type-pill {
+            display: inline-block; padding: 3px 12px; border-radius: 20px;
+            font-size: 0.72rem; font-weight: 600; text-transform: capitalize;
+            background: rgba(67,233,123,0.1); color: var(--success);
+        }
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 12px; border-radius: 20px;
+            background: rgba(67,233,123,0.1); color: var(--success);
+            font-size: 0.78rem; font-weight: 600;
+        }
+        .status-pill::before {
+            content: ''; width: 6px; height: 6px; background: var(--success);
+            border-radius: 50%; animation: blink 2s infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        /* Class selection */
+        .class-section { flex-shrink: 0; }
+        .section-label {
+            font-size: 0.72rem; font-weight: 700; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;
+        }
+        .class-list { display: flex; flex-direction: column; gap: 8px; }
+        .class-item {
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+            padding: 14px 18px; cursor: pointer; transition: all 0.2s; user-select: none;
+        }
+        .class-item:hover { border-color: var(--accent); background: rgba(108,99,255,0.06); }
+        .class-item.selected {
+            border-color: var(--success); background: rgba(67,233,123,0.08);
+        }
+        .class-item input[type="radio"] { display: none; }
+        .class-item-left { display: flex; flex-direction: column; gap: 2px; }
+        .class-code { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; }
+        .class-sessions { font-size: 0.75rem; color: var(--muted); }
+        .class-item.selected .class-code { color: var(--success); }
+        .class-item.selected .class-sessions { color: rgba(67,233,123,0.7); }
+        .radio-dot {
+            width: 18px; height: 18px; border-radius: 50%;
+            border: 2px solid var(--border); transition: all 0.2s; flex-shrink: 0;
+        }
+        .class-item.selected .radio-dot {
+            background: var(--success); border-color: var(--success);
+            box-shadow: 0 0 8px rgba(67,233,123,0.4);
+        }
+
+        .submit-btn {
+            width: 100%; padding: 14px; background: linear-gradient(135deg, var(--success), #38d39f);
+            color: #0a0a0f; border: none; border-radius: 12px;
+            font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 800;
+            cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+        }
+        .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(67,233,123,0.35); }
+        .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        @media (max-width: 768px) {
+            body { height: auto; overflow: auto; }
+            .main { grid-template-columns: 1fr; overflow: visible; }
+            .left-panel { border-right: none; border-bottom: 1px solid var(--border); min-height: 300px; }
+            header { padding: 14px 20px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">Face<span>Attend</span></div>
+    <a href="/" class="back-link">← Cancel</a>
+</header>
+
+<div class="main">
+
+    <!-- LEFT — captured photo fills the panel -->
+    <div class="left-panel">
+        <div class="panel-label">Identified Student</div>
+        <div class="photo-wrapper">
+            {% if img_name %}
+                <img src="/static/recognized/{{ img_name }}" alt="Captured face">
+            {% endif %}
+            <div class="match-badge">✓ Face Matched</div>
+        </div>
+    </div>
+
+    <!-- RIGHT — info card + class selection -->
+    <div class="right-panel">
+
+        <!-- Student info card with registered photo -->
+        <div class="info-card">
+            <div class="info-card-header">
+                <div class="student-photo {% if not student_photo %}fallback{% endif %}">
+                    {% if student_photo %}
+                        <img src="/static/images/{{ student_photo }}" alt="{{ student.name }}"
+                             onerror="this.parentElement.classList.add('fallback'); this.remove(); this.parentElement.textContent='{{ student.name[0] | upper }}'">
+                    {% else %}
+                        {{ student.name[0] | upper }}
+                    {% endif %}
+                </div>
+                <div>
+                    <div class="student-name">{{ student.name }}</div>
+                    <div class="student-email">{{ student.email }}</div>
+                </div>
+            </div>
+            <div class="info-rows">
+                <div class="info-row">
+                    <span class="info-row-label">User Type</span>
+                    <span class="type-pill">{{ student.userType }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-row-label">Enrolled Classes</span>
+                    <span class="info-row-val">{{ enrolled_classes | length }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-row-label">Status</span>
+                    <span class="status-pill">Face Matched</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Class selection -->
+        <form action="/select_class" method="post" id="classForm">
+            <div class="class-section">
+                <div class="section-label">Your Enrolled Classes</div>
+                <div class="class-list">
+                    {% for cls, count in enrolled_classes.items() %}
+                    <label class="class-item" onclick="selectClass(this)">
+                        <input type="radio" name="classes" value="{{ cls }}" required>
+                        <div class="class-item-left">
+                            <span class="class-code">{{ cls }}</span>
+                            <span class="class-sessions">{{ count }} session{{ 's' if count != 1 else '' }} attended</span>
+                        </div>
+                        <div class="radio-dot"></div>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </form>
+
+        <button class="submit-btn" id="submitBtn" disabled onclick="document.getElementById('classForm').submit()">
+            Select a class above ↑
+        </button>
+
+    </div>
+</div>
+
+<script>
+    function selectClass(el) {
+        document.querySelectorAll('.class-item').forEach(i => i.classList.remove('selected'));
+        el.classList.add('selected');
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = false;
+        btn.textContent = '✓ Mark Attendance';
+    }
+</script>
+</body>
+</html>

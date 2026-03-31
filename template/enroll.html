@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceAttend — Enroll in Classes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a0f; --surface: #13131a; --border: #1e1e2e;
+            --accent: #6c63ff; --text: #e8e8f0; --muted: #6b6b80;
+            --success: #43e97b; --error: #ff6584;
+        }
+        body {
+            font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; flex-direction: column;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none; z-index: 0;
+        }
+        header {
+            position: relative; z-index: 10;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 40px; border-bottom: 1px solid var(--border);
+        }
+        .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; }
+        .logo span { color: var(--accent); }
+        .back-link {
+            color: var(--muted); font-size: 0.875rem; text-decoration: none;
+            border: 1px solid var(--border); padding: 8px 16px; border-radius: 8px; transition: all 0.2s;
+        }
+        .back-link:hover { color: var(--accent); border-color: var(--accent); }
+        .main {
+            position: relative; z-index: 1; flex: 1;
+            display: flex; align-items: center; justify-content: center; padding: 40px 20px;
+        }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 24px; padding: 48px; width: 100%; max-width: 520px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+        }
+        .icon {
+            width: 56px; height: 56px; border-radius: 16px; margin-bottom: 24px;
+            background: linear-gradient(135deg, var(--accent), #9c88ff);
+            display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
+        }
+        h1 { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 8px; }
+        .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 32px; line-height: 1.5; }
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;
+        }
+        input {
+            width: 100%; background: var(--bg); border: 1px solid var(--border);
+            color: var(--text); padding: 13px 16px; border-radius: 12px;
+            font-family: 'DM Sans', sans-serif; font-size: 0.95rem; outline: none; transition: all 0.2s;
+        }
+        input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+        .error-msg {
+            background: rgba(255,101,132,0.1); border: 1px solid rgba(255,101,132,0.3);
+            color: var(--error); padding: 12px 16px; border-radius: 10px;
+            font-size: 0.875rem; margin-bottom: 20px;
+        }
+        .submit-btn {
+            width: 100%; padding: 14px; background: var(--accent); color: white;
+            border: none; border-radius: 12px; font-family: 'Syne', sans-serif;
+            font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.2s; margin-top: 8px;
+        }
+        .submit-btn:hover { background: #5a52e0; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(108,99,255,0.4); }
+
+        /* Class grid for step 2 */
+        .current-classes {
+            display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px;
+        }
+        .cls-tag {
+            background: rgba(67,233,123,0.1); border: 1px solid rgba(67,233,123,0.3);
+            color: var(--success); padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+        }
+        .class-grid {
+            display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px;
+        }
+        .class-btn {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+            padding: 14px 18px; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: space-between;
+            user-select: none;
+        }
+        .class-btn:hover { border-color: var(--accent); background: rgba(108,99,255,0.06); }
+        .class-btn.selected { border-color: var(--accent); background: rgba(108,99,255,0.12); }
+        .class-btn.already { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+        .class-btn input[type="checkbox"] { display: none; }
+        .class-code { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem; }
+        .class-enrolled { font-size: 0.72rem; color: var(--success); }
+        .divider { height: 1px; background: var(--border); margin: 24px 0; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">Face<span>Attend</span></div>
+    <a href="/" class="back-link">← Back to Home</a>
+</header>
+<div class="main">
+    <div class="card">
+
+        {% if step == "login" %}
+        <div class="icon">🔑</div>
+        <h1>Enroll in New Class</h1>
+        <p class="subtitle">Already registered? Log in with your name and password to add new classes.</p>
+
+        {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
+
+        <form method="post" action="/enroll">
+            <input type="hidden" name="action" value="login">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" placeholder="you@university.edu" required autofocus>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" placeholder="Your password" required>
+            </div>
+            <button type="submit" class="submit-btn">Verify Identity →</button>
+        </form>
+
+        {% elif step == "select" %}
+        <div class="icon">📚</div>
+        <h1>Add New Classes</h1>
+        <p class="subtitle">Welcome back, <strong>{{ student.name }}</strong>! Select the new classes you want to enroll in.</p>
+
+        <label>Currently Enrolled</label>
+        <div class="current-classes" style="margin-top:8px;">
+            {% for cls in current_classes %}
+            <span class="cls-tag">✓ {{ cls }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="divider"></div>
+
+        <form method="post" action="/enroll">
+            <input type="hidden" name="action" value="enroll">
+            <label>Available Classes (select new ones)</label>
+            <div class="class-grid" style="margin-top:12px;">
+                {% set all_classes = ['CS','Robotics','Data','Algorithms','AI','ML','DL','CV','NLP','BD','DS'] %}
+                {% for cls in all_classes %}
+                    {% if cls in current_classes %}
+                    <div class="class-btn already">
+                        <span class="class-code">{{ cls }}</span>
+                        <span class="class-enrolled">✓ Already enrolled</span>
+                    </div>
+                    {% else %}
+                    <label class="class-btn" id="btn-{{ cls }}" onclick="toggleClass('{{ cls }}', this)">
+                        <input type="checkbox" name="new_classes" value="{{ cls }}" id="chk-{{ cls }}">
+                        <span class="class-code">{{ cls }}</span>
+                        <span style="font-size:0.8rem;color:var(--muted)" id="lbl-{{ cls }}">+ Add</span>
+                    </label>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <button type="submit" class="submit-btn" id="enrollBtn">Select classes above ↑</button>
+        </form>
+        {% endif %}
+
+    </div>
+</div>
+<script>
+    function toggleClass(cls, el) {
+        const chk = document.getElementById('chk-' + cls);
+        const lbl = document.getElementById('lbl-' + cls);
+        chk.checked = !chk.checked;
+        if (chk.checked) {
+            el.classList.add('selected');
+            lbl.textContent = '✓ Selected';
+            lbl.style.color = 'var(--success)';
+        } else {
+            el.classList.remove('selected');
+            lbl.textContent = '+ Add';
+            lbl.style.color = 'var(--muted)';
+        }
+        const count = document.querySelectorAll('input[name="new_classes"]:checked').length;
+        const btn = document.getElementById('enrollBtn');
+        if (btn) {
+            btn.disabled = count === 0;
+            btn.textContent = count > 0
+                ? `Enroll in ${count} class${count > 1 ? 'es' : ''} →`
+                : 'Select classes above ↑';
+        }
+    }
+</script>
+</body>
+</html>

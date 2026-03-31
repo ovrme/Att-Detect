@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceAttend — Smart Attendance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a0f; --surface: #13131a; --border: #1e1e2e;
+            --accent: #6c63ff; --accent2: #ff6584; --text: #e8e8f0;
+            --muted: #6b6b80; --success: #43e97b;
+        }
+        html, body { height: 100%; }
+        body {
+            font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text);
+            display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none; z-index: 0;
+        }
+        header {
+            position: relative; z-index: 10; flex-shrink: 0;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 36px; border-bottom: 1px solid var(--border);
+        }
+        .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; }
+        .logo span { color: var(--accent); }
+        .header-btn {
+            background: transparent; border: 1px solid var(--border); color: var(--text);
+            padding: 7px 18px; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+            font-size: 0.85rem; cursor: pointer; text-decoration: none; transition: all 0.2s;
+        }
+        .header-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .main {
+            position: relative; z-index: 1; flex: 1;
+            display: grid; grid-template-columns: 1fr 1fr;
+            overflow: hidden; min-height: 0;
+        }
+        .left-panel {
+            padding: 28px 32px; border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
+        }
+        .hero h1 {
+            font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+            line-height: 1.1; letter-spacing: -1px; margin-bottom: 8px;
+        }
+        .hero h1 .hl {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .hero p { color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 14px; padding: 18px; transition: border-color 0.2s;
+        }
+        .card:hover { border-color: rgba(108,99,255,0.35); }
+        .card h3 { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+        .card p { color: var(--muted); font-size: 0.78rem; line-height: 1.5; margin-bottom: 12px; }
+        input[type="file"] {
+            background: var(--bg); border: 1px solid var(--border); color: var(--text);
+            padding: 8px 12px; border-radius: 9px; font-family: 'DM Sans', sans-serif;
+            font-size: 0.8rem; cursor: pointer; width: 100%; margin-bottom: 8px;
+        }
+        input[type="file"]:hover { border-color: var(--accent); }
+        input[type="file"]::file-selector-button {
+            background: var(--border); color: var(--text); border: none;
+            padding: 4px 10px; border-radius: 5px; font-size: 0.76rem; cursor: pointer; margin-right: 8px;
+        }
+        .btn {
+            display: block; width: 100%; padding: 9px 16px; border-radius: 9px;
+            font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+            cursor: pointer; border: none; transition: all 0.2s; text-decoration: none; text-align: center;
+        }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover { background: #5a52e0; box-shadow: 0 4px 14px rgba(108,99,255,0.4); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { border-color: var(--accent2); color: var(--accent2); }
+        .btn-ghost { background: transparent; border: 1px solid rgba(108,99,255,0.3); color: var(--accent); }
+        .btn-ghost:hover { background: rgba(108,99,255,0.1); }
+        .right-panel {
+            display: flex; flex-direction: column; padding: 20px 24px; gap: 12px; min-height: 0;
+        }
+        .cam-label {
+            font-family: 'Syne', sans-serif; font-size: 0.72rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); flex-shrink: 0;
+        }
+
+        /* KEY: camera-wrapper uses position:relative, img fills it, canvas sits on top */
+        .camera-wrapper {
+            position: relative; border-radius: 14px; overflow: hidden;
+            border: 1px solid var(--border); background: #000;
+            flex: 1; min-height: 0;
+        }
+        #camVideo {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; display: block;
+        }
+        /* Canvas perfectly covers the video — boxes always aligned */
+        #camCanvas {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+        .live-badge {
+            position: absolute; bottom: 10px; left: 10px; z-index: 5;
+            background: rgba(0,0,0,0.65); padding: 3px 10px; border-radius: 5px;
+            font-size: 0.7rem; color: var(--success); font-weight: 600;
+            letter-spacing: 1px; text-transform: uppercase;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .live-badge::before {
+            content: ''; width: 5px; height: 5px; background: var(--success);
+            border-radius: 50%; animation: blink 2s infinite;
+        }
+        .face-count {
+            position: absolute; top: 10px; right: 10px; z-index: 5;
+            background: rgba(108,99,255,0.8); padding: 3px 10px; border-radius: 5px;
+            font-size: 0.7rem; color: white; font-weight: 600; display: none;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        .attend-btn {
+            flex-shrink: 0; padding: 14px; background: var(--accent); color: white; border: none;
+            border-radius: 12px; font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 800;
+            cursor: pointer; transition: all 0.2s; width: 100%;
+        }
+        .attend-btn:hover { background: #5a52e0; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,99,255,0.4); }
+        .attend-btn:disabled { opacity: 0.6; transform: none; cursor: not-allowed; }
+        .capture-btn {
+            flex-shrink: 0; padding: 10px; background: transparent;
+            border: 1px solid var(--border); color: var(--muted);
+            border-radius: 10px; font-family: 'DM Sans', sans-serif;
+            font-size: 0.85rem; cursor: pointer; transition: all 0.2s; width: 100%;
+        }
+        .capture-btn:hover { border-color: var(--success); color: var(--success); }
+        footer {
+            position: relative; z-index: 10; flex-shrink: 0; text-align: center;
+            padding: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.72rem;
+        }
+        @media (max-width: 768px) {
+            body { height: auto; overflow: auto; }
+            .main { grid-template-columns: 1fr; overflow: visible; }
+            .left-panel { border-right: none; border-bottom: 1px solid var(--border); overflow: visible; }
+            .right-panel { min-height: 420px; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">Face<span>Attend</span></div>
+    <a href="/teacher_login" class="header-btn">Teacher Login →</a>
+</header>
+
+<div class="main">
+    <div class="left-panel">
+        <div class="hero">
+            <h1>Smart <span class="hl">Face Recognition</span> Attendance</h1>
+            <p>Register once, attend forever. Powered by AI face recognition.</p>
+        </div>
+        <div class="card">
+            <h3>📁 Register via Image Upload</h3>
+            <p>Already have a photo? Upload it to register your face.</p>
+            <form action="/upload" method="post" enctype="multipart/form-data">
+                <input type="file" name="file" accept="image/*" required>
+                <button type="submit" class="btn btn-primary">Upload & Register</button>
+            </form>
+        </div>
+        <div class="card">
+            <h3>📸 Capture & Register New Face</h3>
+            <p>Not registered yet? Capture from the live camera on the right.</p>
+            <form id="capture-form" action="/capture" method="post" style="display:none"></form>
+            <button class="btn btn-outline" onclick="submitCapture(this)">Capture Face</button>
+        </div>
+        <div class="card">
+            <h3>➕ Enroll in New Class</h3>
+            <p>Already registered? Log in to add more classes to your profile.</p>
+            <a href="/enroll" class="btn btn-ghost">Enroll in New Class →</a>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="cam-label">Live Camera Feed</div>
+        <div class="camera-wrapper">
+            <img id="camVideo" src="/video_feed" alt="Live feed">
+            <canvas id="camCanvas"></canvas>
+            <div class="live-badge">LIVE</div>
+            <div class="face-count" id="faceCount"></div>
+        </div>
+        <form id="recognize-form" action="/recognize" method="post" style="display:none"></form>
+        <button class="attend-btn" id="attend-btn" onclick="submitAttend(this)">✅ Take Attendance</button>
+        <!-- <button class="capture-btn" onclick="submitCapture(this)">📸 Capture Face to Register</button> -->
+    </div>
+</div>
+
+<footer>FaceAttend — Python · Flask · face_recognition · Firebase</footer>
+
+<script>
+function submitAttend(btn) {
+    btn.textContent = '⏳ Scanning... please wait';
+    btn.disabled = true;
+    document.getElementById('recognize-form').submit();
+}
+function submitCapture(btn) {
+    btn.textContent = 'Capturing...';
+    btn.disabled = true;
+    document.getElementById('capture-form').submit();
+}
+
+// ── Canvas face detection — perfectly aligned ────────────────
+// Inspired by app.js approach: capture frame → /api/detect → draw on canvas
+const camImg     = document.getElementById('camVideo');
+const canvas     = document.getElementById('camCanvas');
+const ctx        = canvas.getContext('2d');
+const faceCountEl = document.getElementById('faceCount');
+let lastFaces    = [];
+let detecting    = false;
+
+function syncCanvas() {
+    const r = camImg.getBoundingClientRect();
+    canvas.width  = r.width;
+    canvas.height = r.height;
+}
+
+function drawBoxes(faces) {
+    syncCanvas();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!faces.length) return;
+
+    // Scale factor: face coords are in natural image size, canvas is display size
+    const sw = canvas.width  / (camImg.naturalWidth  || canvas.width);
+    const sh = canvas.height / (camImg.naturalHeight || canvas.height);
+
+    faces.forEach(face => {
+        const x = face.x * sw, y = face.y * sh;
+        const w = face.w * sw, h = face.h * sh;
+        const cl = Math.min(w, h) * 0.22; // corner length
+
+        // Subtle full rectangle
+        ctx.strokeStyle = 'rgba(108,99,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, w, h);
+
+        // Bright corner brackets (same as app.js)
+        ctx.strokeStyle = '#6c63ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x, y+cl);         ctx.lineTo(x, y);       ctx.lineTo(x+cl, y);
+        ctx.moveTo(x+w-cl, y);       ctx.lineTo(x+w, y);     ctx.lineTo(x+w, y+cl);
+        ctx.moveTo(x, y+h-cl);       ctx.lineTo(x, y+h);     ctx.lineTo(x+cl, y+h);
+        ctx.moveTo(x+w-cl, y+h);     ctx.lineTo(x+w, y+h);   ctx.lineTo(x+w, y+h-cl);
+        ctx.stroke();
+
+        // Label
+        ctx.font = 'bold 12px DM Sans, sans-serif';
+        const tw = ctx.measureText('FACE').width;
+        const ly = y > 22 ? y - 6 : y + h + 18;
+        ctx.fillStyle = '#6c63ff';
+        ctx.beginPath();
+        ctx.roundRect(x, ly - 15, tw + 14, 19, 4);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillText('FACE', x + 7, ly - 1);
+    });
+}
+
+// Render loop — draws cached faces at display framerate
+function renderLoop() {
+    drawBoxes(lastFaces);
+    requestAnimationFrame(renderLoop);
+}
+
+// Detection loop — sends frame to server every 400ms
+async function detectLoop() {
+    if (detecting) return;
+    detecting = true;
+    try {
+        const tmp = document.createElement('canvas');
+        tmp.width  = camImg.naturalWidth  || camImg.offsetWidth  || 640;
+        tmp.height = camImg.naturalHeight || camImg.offsetHeight || 480;
+        tmp.getContext('2d').drawImage(camImg, 0, 0, tmp.width, tmp.height);
+
+        const res  = await fetch('/api/detect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ frame: tmp.toDataURL('image/jpeg', 0.6) })
+        });
+        const data = await res.json();
+        lastFaces  = data.faces || [];
+        faceCountEl.style.display = lastFaces.length ? 'block' : 'none';
+        if (lastFaces.length) faceCountEl.textContent = lastFaces.length + ' face' + (lastFaces.length > 1 ? 's' : '') + ' detected';
+    } catch(e) { lastFaces = []; }
+    detecting = false;
+}
+
+camImg.addEventListener('load', () => { syncCanvas(); renderLoop(); setInterval(detectLoop, 800); });
+if (camImg.complete)                  { syncCanvas(); renderLoop(); setInterval(detectLoop, 800); }
+window.addEventListener('resize', syncCanvas);
+</script>
+</body>
+</html>
